@@ -160,7 +160,7 @@ int main(void)
   {
 
 	  if(flag == 1){
-		  //HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
+		  HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
 
 		  printf("# RPM: %u\r\n", (unsigned)rpm);
 
