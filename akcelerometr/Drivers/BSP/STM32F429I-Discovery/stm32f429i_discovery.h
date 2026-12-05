@@ -276,6 +276,34 @@ typedef enum
 #define GYRO_INT1_EXTI_IRQn                     EXTI1_IRQn 
 #define GYRO_INT2_PIN                           GPIO_PIN_2                  /* PA.02 */
 #define GYRO_INT2_EXTI_IRQn                     EXTI2_IRQn 
+
+/*################################ ACCELEROMETER #################################*/
+/* Chip Select macro definition */
+#define ACCL_CS_LOW()       HAL_GPIO_WritePin(ACCL_CS_GPIO_PORT, ACCL_CS_PIN, GPIO_PIN_RESET)
+#define ACCL_CS_HIGH()      HAL_GPIO_WritePin(ACCL_CS_GPIO_PORT, ACCL_CS_PIN, GPIO_PIN_SET)
+
+/**
+  * @brief  ACCELEROMETER SPI Interface pins
+  */
+#define ACCL_CS_PIN                             GPIO_PIN_6                  /* PF.06 */
+#define ACCL_CS_GPIO_PORT                       GPIOF                       /* GPIOF */
+#define ACCL_CS_GPIO_CLK_ENABLE()               __HAL_RCC_GPIOF_CLK_ENABLE()
+#define ACCL_CS_GPIO_CLK_DISABLE()              __HAL_RCC_GPIOF_CLK_DISABLE()
+
+/* INT1 on PC3 */
+#define ACCL_INT1_GPIO_CLK_ENABLE()             __HAL_RCC_GPIOC_CLK_ENABLE()
+#define ACCL_INT1_GPIO_CLK_DISABLE()            __HAL_RCC_GPIOC_CLK_DISABLE()
+#define ACCL_INT1_GPIO_PORT                     GPIOC                       /* GPIOC */
+#define ACCL_INT1_PIN                           GPIO_PIN_3                  /* PC.03 */
+#define ACCL_INT1_EXTI_IRQn                     EXTI3_IRQn
+
+/* INT2 on PA5 (not in use) */
+//#define ACCL_INT2_GPIO_CLK_ENABLE()             __HAL_RCC_GPIOA_CLK_ENABLE()
+//#define ACCL_INT2_GPIO_CLK_DISABLE()            __HAL_RCC_GPIOA_CLK_DISABLE()
+//#define ACCL_INT2_GPIO_PORT                     GPIOA                       /* GPIOA */
+//#define ACCL_INT2_PIN                           GPIO_PIN_5                  /* PA.05 */
+//#define ACCL_INT2_EXTI_IRQn                     EXTI9_5_IRQn
+
 /**
   * @}
   */ 

@@ -155,6 +155,12 @@ void                      GYRO_IO_Init(void);
 void                      GYRO_IO_Write(uint8_t* pBuffer, uint8_t WriteAddr, uint16_t NumByteToWrite);
 void                      GYRO_IO_Read(uint8_t* pBuffer, uint8_t ReadAddr, uint16_t NumByteToRead);
 
+/* Funkcje podstawowe dla peryferium ACCL */
+void                      ACCL_IO_Init(void);
+void                      ACCL_IO_Write(uint8_t* pBuffer, uint8_t WriteAddr, uint16_t NumByteToWrite);
+void                      ACCL_IO_Read(uint8_t* pBuffer, uint8_t ReadAddr, uint16_t NumByteToRead);
+
+
 #ifdef EE_M24LR64
 /* Link function for I2C EEPROM peripheral */
 void                      EEPROM_IO_Init(void);
@@ -1052,6 +1058,95 @@ void GYRO_IO_Read(uint8_t* pBuffer, uint8_t ReadAddr, uint16_t NumByteToRead)
   GYRO_CS_HIGH();
 }  
 
+/*
+ * @brief Konfiguracja SPI z akcelerometrem
+ */
+void ACCL_IO_Init(void) {
+	GPIO_InitTypeDef GPIO_InitStructure;
+
+	/* Konfigurowanie pinów od akcelerometru */
+	/* CS akcelerometru */
+	ACCL_CS_GPIO_CLK_ENABLE();
+	GPIO_InitStructure.Pin = ACCL_CS_PIN;
+	GPIO_InitStructure.Mode = GPIO_MODE_OUTPUT_PP;
+	GPIO_InitStructure.Pull = GPIO_NOPULL;
+	GPIO_InitStructure.Speed = GPIO_SPEED_MEDIUM;
+	HAL_GPIO_Init(ACCL_CS_GPIO_PORT, &GPIO_InitStructure);
+
+	/* wycofać wybranie */
+	ACCL_CS_HIGH();
+
+	/* INT1, nie ma zaimplementowanego 2 przerwania */
+	ACCL_INT1_GPIO_CLK_ENABLE();
+	GPIO_InitStructure.Pin = ACCL_INT1_PIN;
+	GPIO_InitStructure.Mode = GPIO_MODE_INPUT;
+	GPIO_InitStructure.Speed = GPIO_SPEED_FAST;
+	GPIO_InitStructure.Pull= GPIO_NOPULL;
+	HAL_GPIO_Init(ACCL_INT1_GPIO_PORT, &GPIO_InitStructure);
+
+	/*reinicjalizacja busa spi */
+	SPIx_Init();
+
+}
+
+/*
+ * @brief zapisuje blok danych w wyznaczonym miejscu akcelerometru
+ * @param pBuffer: wskaźnik na miejsce danych do zapisania
+ * @param WriteAddr: rejestr od którego zaczynane jest pisanie danych
+ * @param NumByteToWrite: ilość bajtów do zapisania
+ */
+void ACCL_IO_Write(uint8_t* pBuffer, uint8_t WriteAddr, uint16_t NumByteToWrite) {
+	/*
+	 * Akcelerometr obsługuje pisanie/czytanie wielu bitów na raz, dlatego
+	 * trzeba w adresie zmieniać 6 bit
+	 * M - wiele
+	 * nS - jeden
+	 */
+	if(NumByteToWrite > 0x01) {
+		WriteAddr |= (uint8_t)MULTIPLEBYTE_CMD;
+	}
+	/* wybrać akcelerometr */
+	ACCL_CS_LOW();
+	/* wysłać chciany adres */
+	SPIx_WriteRead(WriteAddr);
+	/* wysyłać dopóki się nie skończą dane */
+	while(NumByteToWrite >= 0x01) {
+	  SPIx_WriteRead(*pBuffer);
+	  NumByteToWrite--;
+	  pBuffer++;
+	}
+
+	/* cofnąć wybranie */
+	ACCL_CS_HIGH();
+	//! koniec algorytmu SPI
+}
+
+/*
+ * @brief Czyta blok danych z akcelerometru
+ * @param pBuffer: wskaźnik do miejsca na wpisane dane
+ * @param ReadAddr: rejest z którego zaczynane jest cztanie danych
+ * @param NumByteToRead: ilość chcianych bajtów
+ */
+void ACCL_IO_Read(uint8_t* pBuffer, uint8_t ReadAddr, uint16_t NumByteToRead) {
+	/*
+	 * sprawdzić ilość bitów i wybrać
+	 * M - wiele bajtów
+	 * nS - pojedyńczy bajt
+	 */
+	if(NumByteToRead > 0x01) {
+		ReadAddr |= (uint8_t)(READWRITE_CMD | MULTIPLEBYTE_CMD);
+	} else {
+		ReadAddr |= (uint8_t)READWRITE_CMD;
+	}
+	ACCL_CS_LOW();
+	SPIx_WriteRead(ReadAddr);
+	while(NumByteToRead > 0x00) {
+		*pBuffer = SPIx_WriteRead(DUMMY_BYTE);
+		pBuffer++;
+		NumByteToRead--;
+	}
+	ACCL_CS_HIGH();
+}
 
 #ifdef EE_M24LR64
 

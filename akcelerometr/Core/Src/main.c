@@ -33,6 +33,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "stm32f429i_discovery.h"
+#include "stm32f429i_discovery_sdram.h"
+#include "stm32f429i_discovery_lcd.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -107,11 +109,12 @@ int main(void)
   /* USER CODE BEGIN 2 */
   BSP_SDRAM_Init();
   ili9341_Init();
-  uint32_t *frame1=0xD0000000;
+  volatile uint32_t *frame1=(volatile uint32_t)0xD0000000;
   for(int i=0; i<320*240; i++) {
 	  frame1[i] = 0xFF00FF0F;
   }
   HAL_LTDC_Reload(&hltdc, LTDC_RELOAD_IMMEDIATE);
+  BSP_LCD_Relaod(LTDC_RELOAD_IMMEDIATE);
   /* USER CODE END 2 */
 
   /* Call init function for freertos objects (in freertos.c) */
