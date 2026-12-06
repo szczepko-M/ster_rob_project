@@ -35,6 +35,7 @@
 #include "stm32f429i_discovery.h"
 #include "stm32f429i_discovery_sdram.h"
 #include "stm32f429i_discovery_lcd.h"
+#include "stm32f429i_project_accelerometer.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -66,7 +67,10 @@ void MX_FREERTOS_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+int _write(int file, char *ptr, int len) {
+	HAL_UART_Transmit(&huart1, ptr, len, 50);
+	return len;
+}
 /* USER CODE END 0 */
 
 /**
@@ -109,12 +113,16 @@ int main(void)
   /* USER CODE BEGIN 2 */
   BSP_SDRAM_Init();
   ili9341_Init();
-  volatile uint32_t *frame1=(volatile uint32_t)0xD0000000;
+  BSP_ACCELERO_Init();
+  volatile uint32_t *frame1=(volatile uint32_t *)0xD0000000;
+  volatile int16_t *daneAkcelerometr;
   for(int i=0; i<320*240; i++) {
 	  frame1[i] = 0xFF00FF0F;
   }
   HAL_LTDC_Reload(&hltdc, LTDC_RELOAD_IMMEDIATE);
   BSP_LCD_Relaod(LTDC_RELOAD_IMMEDIATE);
+  BSP_ACCELERO_GetXYZ(daneAkcelerometr);
+  printf("Dane z akcelerometru to X: %d, Y: %d, Z: %d \r\n", daneAkcelerometr[0], daneAkcelerometr[1], daneAkcelerometr[2]);
   /* USER CODE END 2 */
 
   /* Call init function for freertos objects (in freertos.c) */
