@@ -107,7 +107,7 @@ int main(void)
   /* accept only 0x280, 0x288, 0x380, 0x480 (16-bit list mode: 4 IDs in one bank) */
   CAN_FilterTypeDef filter = {0};
   filter.FilterBank           = 0;
-  filter.FilterMode           = CAN_FILTERMODE_IDLIST;
+  filter.FilterMode           = CAN_FILTERMODE_IDLIST; // filter jako lista ramek do podejrzenia
   filter.FilterScale          = CAN_FILTERSCALE_16BIT;
   filter.FilterIdHigh         = 0x280 << 5;
   filter.FilterIdLow          = 0x288 << 5;
@@ -145,7 +145,7 @@ int main(void)
         case 0x280:                                       /* Motor 1 */
             torque = d[1] * 39;                           /* 0.39 %   */
             rpm    = (d[2] | (d[3] << 8)) * 25;           /* raw / 4  */
-            pedal  = d[5] * 40;                           /* 0.4 %    */
+            pedal  = d[5] * 39;                           /* 0.39 %    */
             loss   = d[6] * 39;                           /* 0.39 %   */
             break;
         case 0x288:                                       /* Motor 2 */

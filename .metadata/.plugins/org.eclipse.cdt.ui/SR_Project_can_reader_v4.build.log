@@ -1,0 +1,10 @@
+16:00:08 **** Incremental Build of configuration Debug for project SR_Project_can_reader_v4 ****
+make -j12 all 
+arm-none-eabi-size  SR_Project_can_reader_v4.elf 
+   text	   data	    bss	    dec	    hex	filename
+  21904	    104	   2080	  24088	   5e18	SR_Project_can_reader_v4.elf
+Finished building: default.size.stdout
+ 
+
+16:00:08 Build Finished. 0 errors, 0 warnings. (took 319ms)
+
