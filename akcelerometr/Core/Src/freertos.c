@@ -26,12 +26,17 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "stdio.h"
+#include "stm32f429i_discovery.h"
+#include "stm32f429i_discovery_sdram.h"
+#include "stm32f429i_discovery_lcd.h"
+#include "stm32f429i_project_accelerometer.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-
+extern LTDC_HandleTypeDef hltdc;
+osThreadId ltdcTaskHandle;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -52,7 +57,7 @@ osThreadId defaultTaskHandle;
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
-
+void ltdcTask(void const * argument);
 /* USER CODE END FunctionPrototypes */
 
 void StartDefaultTask(void const * argument);
@@ -152,7 +157,8 @@ void MX_FREERTOS_Init(void) {
   defaultTaskHandle = osThreadCreate(osThread(defaultTask), NULL);
 
   /* USER CODE BEGIN RTOS_THREADS */
-  /* add threads, ... */
+  osThreadDef(ltdcTask, ltdcTask, osPriorityNormal, 0, 1024);
+  ltdcTaskHandle = osThreadCreate(osThread(ltdcTask), NULL);
   /* USER CODE END RTOS_THREADS */
 
 }
@@ -181,7 +187,32 @@ void StartDefaultTask(void const * argument)
 
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
+void ltdcTask(void const * argument) {
+	volatile uint32_t *frame1=(volatile uint32_t *)0xD0000000;
+	volatile uint32_t *frame2=(volatile uint32_t *)0xD0258000;
+	volatile uint32_t *frame3=(volatile uint32_t *)0xD04B0000;
+	for(int i=0; i<320*240; i++) {
+		  frame1[i] = 0xFF00FF0F;
+	}
+	for(int i=0; i<320*240; i++) {
+		frame2[i] = 0xFFFF0000;
+	}
+	for(int i=0; i<320*240; i++) {
+		frame3[i] = 0xFF0000FF;
+	}
+	for(;;) {
+		HAL_LTDC_SetAddress(&hltdc, frame1, LTDC_LAYER_1);
+		HAL_LTDC_Reload(&hltdc, LTDC_RELOAD_IMMEDIATE);
+		osDelay(2000);
+		HAL_LTDC_SetAddress(&hltdc, frame2, LTDC_LAYER_1);
+		HAL_LTDC_Reload(&hltdc, LTDC_RELOAD_IMMEDIATE);
+		osDelay(2000);
+		HAL_LTDC_SetAddress(&hltdc, frame3, LTDC_LAYER_1);
+		HAL_LTDC_Reload(&hltdc, LTDC_RELOAD_IMMEDIATE);
+		osDelay(2000);
 
+	}
+}
 /* USER CODE END Application */
 
 /************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/

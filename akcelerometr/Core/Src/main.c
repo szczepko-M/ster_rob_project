@@ -21,7 +21,9 @@
 #include "main.h"
 #include "cmsis_os.h"
 #include "crc.h"
+#include "dma.h"
 #include "dma2d.h"
+#include "fatfs.h"
 #include "i2c.h"
 #include "ltdc.h"
 #include "spi.h"
@@ -102,6 +104,7 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_CRC_Init();
   MX_DMA2D_Init();
   MX_FMC_Init();
@@ -111,16 +114,26 @@ int main(void)
   MX_TIM1_Init();
   MX_USART1_UART_Init();
   MX_SPI4_Init();
+  MX_FATFS_Init();
   /* USER CODE BEGIN 2 */
   BSP_SDRAM_Init();
   ili9341_Init();
   BSP_ACCELERO_Init();
   volatile uint32_t *frame1=(volatile uint32_t *)0xD0000000;
+  volatile uint32_t *frame2=(volatile uint32_t *)0xD0258000;
+  volatile uint32_t *frame3=(volatile uint32_t *)0xD04B0000;
   int16_t daneAkcelerometr[3];
   uint8_t rejestrKontrolny;
   for(int i=0; i<320*240; i++) {
 	  frame1[i] = 0xFF00FF0F;
   }
+  for(int i=0; i<320*240; i++) {
+  	  frame2[i] = 0xFFFF0000;
+    }
+  for(int i=0; i<320*240; i++) {
+	  frame3[i] = 0xFF0000FF;
+  }
+  HAL_LTDC_SetAddress(&hltdc, frame1, LTDC_LAYER_1);
   HAL_LTDC_Reload(&hltdc, LTDC_RELOAD_IMMEDIATE);
   BSP_LCD_Relaod(LTDC_RELOAD_IMMEDIATE);
   printf("ID akcelerometru: %d \r\n ", BSP_ACCELERO_ReadID());
