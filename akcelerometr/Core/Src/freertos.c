@@ -167,10 +167,14 @@ void MX_FREERTOS_Init(void) {
 void StartDefaultTask(void const * argument)
 {
   /* USER CODE BEGIN StartDefaultTask */
+	int16_t daneAkcelerometr[3];
+	uint8_t rejestrKontrolny;
   /* Infinite loop */
   for(;;)
   {
-    osDelay(1);
+	LSM303D_AccReadXYZ(daneAkcelerometr);
+    printf("Dane z akcelerometru to X: %d, Y: %d, Z: %d \r\n", daneAkcelerometr[0], daneAkcelerometr[1], daneAkcelerometr[2]);
+    osDelay(20);
   }
   /* USER CODE END StartDefaultTask */
 }

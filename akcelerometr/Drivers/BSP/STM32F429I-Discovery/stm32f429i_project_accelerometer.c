@@ -55,7 +55,7 @@ uint8_t BSP_ACCELERO_Init(void)
     LSM303D_InitStructure.High_Resolution  = LSM303D_ACC_BW_773_HZ;
     LSM303D_InitStructure.BlockData_Update = LSM303D_BlockUpdate_Single;
     LSM303D_InitStructure.Endianness       = LSM303D_SPI_4WIRE;
-    LSM303D_InitStructure.AccFull_Scale    = LSM303D_FULLSCALE_2G;
+    LSM303D_InitStructure.AccFull_Scale    = LSM303D_FULLSCALE_16G;
 
     /* Configure MEMS:
        Low byte  -> CTRL1 (AODR, BDU, Axes enable)

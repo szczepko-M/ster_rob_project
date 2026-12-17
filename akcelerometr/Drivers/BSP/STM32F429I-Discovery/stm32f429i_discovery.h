@@ -201,6 +201,19 @@ typedef enum
 #define SPIx_TIMEOUT_MAX              ((uint32_t)0x1000)
 
 
+/*############################### **** #######################################*/
+/* Definicje SPI4 dla akcelerometru */
+#define ACCL_SPIx                          SPI4
+#define ACCL_SPIx_CLK_ENABLE()             __HAL_RCC_SPI4_CLK_ENABLE()
+#define ACCL_SPIx_GPIO_PORT                GPIOE
+#define ACCL_SPIx_AF                       GPIO_AF5_SPI4
+#define ACCL_SPIx_GPIO_CLK_ENABLE()        __HAL_RCC_GPIOE_CLK_ENABLE()
+#define ACCL_SPIx_GPIO_CLK_DISABLE()       __HAL_RCC_GPIOE_CLK_DISABLE()
+#define ACCL_SPIx_SCK_PIN                  GPIO_PIN_2   /* lub GPIO_PIN_12 */
+#define ACCL_SPIx_MISO_PIN                 GPIO_PIN_5   /* lub GPIO_PIN_13 */
+#define ACCL_SPIx_MOSI_PIN                 GPIO_PIN_6   /* lub GPIO_PIN_14 */
+
+
 /*################################ IOE #######################################*/
 /** 
   * @brief  IOE Control pin  

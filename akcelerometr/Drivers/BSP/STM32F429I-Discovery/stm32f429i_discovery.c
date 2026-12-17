@@ -102,6 +102,7 @@ uint32_t SpixTimeout = SPIx_TIMEOUT_MAX; /*<! Value of Timeout when SPI communic
 
 I2C_HandleTypeDef I2cHandle;
 static SPI_HandleTypeDef SpiHandle;
+static SPI_HandleTypeDef AcclSpiHandle; // +akcelerometr
 static uint8_t Is_LCD_IO_Initialized = 0;
 
 /**
@@ -133,6 +134,12 @@ static uint32_t           SPIx_Read(uint8_t ReadSize);
 static uint8_t            SPIx_WriteRead(uint8_t Byte);
 static void               SPIx_Error(void);
 static void               SPIx_MspInit(SPI_HandleTypeDef *hspi);
+
+/* AcceleroSPI funkcje */
+static void               ACCL_SPIx_Init(void);
+static uint8_t            ACCL_SPIx_WriteRead(uint8_t Byte);
+static void               ACCL_SPIx_Error(void);
+static void               ACCL_SPIx_MspInit(SPI_HandleTypeDef *hspi);
 
 /* Link function for LCD peripheral */
 void                      LCD_IO_Init(void);
@@ -763,6 +770,67 @@ static void SPIx_MspInit(SPI_HandleTypeDef *hspi)
   HAL_GPIO_Init(DISCOVERY_SPIx_GPIO_PORT, &GPIO_InitStructure);      
 }
 
+/* + funkcje SPI pod akcelerometr */
+
+static void ACCL_SPIx_Init(void)
+{
+  if(HAL_SPI_GetState(&AcclSpiHandle) == HAL_SPI_STATE_RESET)
+  {
+    AcclSpiHandle.Instance = ACCL_SPIx;
+    /* PCLK2 = 90 MHz -> 90 / 16 = 5.625 MHz */
+    AcclSpiHandle.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_16;
+    AcclSpiHandle.Init.Direction         = SPI_DIRECTION_2LINES;
+
+    /* TUTAJ USTAW SWÓJ TRYB SPI (np. Mode 3: HIGH + 2EDGE lub Mode 0: LOW + 1EDGE) */
+    AcclSpiHandle.Init.CLKPhase          = SPI_PHASE_2EDGE;
+    AcclSpiHandle.Init.CLKPolarity       = SPI_POLARITY_HIGH;
+
+    AcclSpiHandle.Init.CRCCalculation    = SPI_CRCCALCULATION_DISABLED;
+    AcclSpiHandle.Init.CRCPolynomial     = 7;
+    AcclSpiHandle.Init.DataSize          = SPI_DATASIZE_8BIT;
+    AcclSpiHandle.Init.FirstBit          = SPI_FIRSTBIT_MSB;
+    AcclSpiHandle.Init.NSS               = SPI_NSS_SOFT;
+    AcclSpiHandle.Init.TIMode            = SPI_TIMODE_DISABLED;
+    AcclSpiHandle.Init.Mode              = SPI_MODE_MASTER;
+
+    ACCL_SPIx_MspInit(&AcclSpiHandle);
+    HAL_SPI_Init(&AcclSpiHandle);
+  }
+}
+
+static void ACCL_SPIx_MspInit(SPI_HandleTypeDef *hspi)
+{
+  GPIO_InitTypeDef GPIO_InitStructure;
+
+  ACCL_SPIx_CLK_ENABLE();
+  ACCL_SPIx_GPIO_CLK_ENABLE();
+
+  GPIO_InitStructure.Pin       = (ACCL_SPIx_SCK_PIN | ACCL_SPIx_MOSI_PIN | ACCL_SPIx_MISO_PIN);
+  GPIO_InitStructure.Mode      = GPIO_MODE_AF_PP;
+  GPIO_InitStructure.Pull      = GPIO_PULLDOWN; // lub GPIO_PULLUP dla Mode 3
+  GPIO_InitStructure.Speed     = GPIO_SPEED_MEDIUM;
+  GPIO_InitStructure.Alternate = ACCL_SPIx_AF;
+  HAL_GPIO_Init(ACCL_SPIx_GPIO_PORT, &GPIO_InitStructure);
+}
+
+static void ACCL_SPIx_Error(void)
+{
+  HAL_SPI_DeInit(&AcclSpiHandle);
+  ACCL_SPIx_Init();
+}
+
+static uint8_t ACCL_SPIx_WriteRead(uint8_t Byte)
+{
+  uint8_t receivedbyte = 0;
+
+  if(HAL_SPI_TransmitReceive(&AcclSpiHandle, (uint8_t*) &Byte, (uint8_t*) &receivedbyte, 1, SpixTimeout) != HAL_OK)
+  {
+    ACCL_SPIx_Error();
+  }
+
+  return receivedbyte;
+}
+
 /********************************* LINK LCD ***********************************/
 
 /**
@@ -1085,7 +1153,7 @@ void ACCL_IO_Init(void) {
 	HAL_GPIO_Init(ACCL_INT1_GPIO_PORT, &GPIO_InitStructure);
 
 	/*reinicjalizacja busa spi */
-	SPIx_Init();
+	ACCL_SPIx_Init();
 
 }
 
@@ -1108,12 +1176,12 @@ void ACCL_IO_Write(uint8_t* pBuffer, uint8_t WriteAddr, uint16_t NumByteToWrite)
 	/* wybrać akcelerometr */
 	ACCL_CS_LOW();
 	/* wysłać chciany adres */
-	SPIx_WriteRead(WriteAddr);
+	ACCL_SPIx_WriteRead(WriteAddr);
 	/* wysyłać dopóki się nie skończą dane */
 	while(NumByteToWrite >= 0x01) {
-	  SPIx_WriteRead(*pBuffer);
-	  NumByteToWrite--;
-	  pBuffer++;
+		ACCL_SPIx_WriteRead(*pBuffer);
+		NumByteToWrite--;
+		pBuffer++;
 	}
 
 	/* cofnąć wybranie */
@@ -1139,9 +1207,9 @@ void ACCL_IO_Read(uint8_t* pBuffer, uint8_t ReadAddr, uint16_t NumByteToRead) {
 		ReadAddr |= (uint8_t)READWRITE_CMD;
 	}
 	ACCL_CS_LOW();
-	SPIx_WriteRead(ReadAddr);
+	ACCL_SPIx_WriteRead(ReadAddr);
 	while(NumByteToRead > 0x00) {
-		*pBuffer = SPIx_WriteRead(DUMMY_BYTE);
+		*pBuffer = ACCL_SPIx_WriteRead(DUMMY_BYTE);
 		pBuffer++;
 		NumByteToRead--;
 	}

@@ -32,6 +32,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "stdio.h"
 #include "stm32f429i_discovery.h"
 #include "stm32f429i_discovery_sdram.h"
 #include "stm32f429i_discovery_lcd.h"
@@ -115,14 +116,27 @@ int main(void)
   ili9341_Init();
   BSP_ACCELERO_Init();
   volatile uint32_t *frame1=(volatile uint32_t *)0xD0000000;
-  volatile int16_t *daneAkcelerometr;
+  int16_t daneAkcelerometr[3];
+  uint8_t rejestrKontrolny;
   for(int i=0; i<320*240; i++) {
 	  frame1[i] = 0xFF00FF0F;
   }
   HAL_LTDC_Reload(&hltdc, LTDC_RELOAD_IMMEDIATE);
   BSP_LCD_Relaod(LTDC_RELOAD_IMMEDIATE);
-  BSP_ACCELERO_GetXYZ(daneAkcelerometr);
+  printf("ID akcelerometru: %d \r\n ", BSP_ACCELERO_ReadID());
+  ACCL_IO_Read(rejestrKontrolny, 0x20, 0x0001);
+  printf("Rejestr kontrolny: %d \r\n", rejestrKontrolny);
+  LSM303D_AccReadXYZ(daneAkcelerometr);
   printf("Dane z akcelerometru to X: %d, Y: %d, Z: %d \r\n", daneAkcelerometr[0], daneAkcelerometr[1], daneAkcelerometr[2]);
+//  uint8_t cfg = 0x67; // 100 Hz, BDU = 0 (ciągła aktualizacja), osie X, Y, Z włączone
+//  uint8_t check_ctrl1 = 0;
+//
+//  ACCL_IO_Write(&cfg, LSM303D_CTRL1, 1);
+//  ACCL_IO_Read(&check_ctrl1, LSM303D_CTRL1, 1);
+//  ACCL_IO_Read(rejestrKontrolny, 0x20, 0x0001);
+//  printf("Rejestr kontrolny: %d \r\n", rejestrKontrolny);
+//  LSM303D_AccReadXYZ(daneAkcelerometr);
+//  printf("Dane z akcelerometru to X: %d, Y: %d, Z: %d \r\n", daneAkcelerometr[0], daneAkcelerometr[1], daneAkcelerometr[2]);
   /* USER CODE END 2 */
 
   /* Call init function for freertos objects (in freertos.c) */
